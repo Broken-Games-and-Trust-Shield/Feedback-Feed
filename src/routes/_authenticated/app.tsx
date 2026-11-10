@@ -537,6 +537,19 @@ function AppPage() {
                       <ChevronDown className="h-3 w-3" />
                     )}
                     <span className="truncate">{cat.name}</span>
+                    {collapsed
+                      ? (() => {
+                          const total = inCat.reduce(
+                            (s, c) => s + (c.id === activeChannelId ? 0 : (unread[c.id] ?? 0)),
+                            0,
+                          );
+                          return total > 0 ? (
+                            <span className="ml-auto min-w-5 rounded-full bg-destructive px-1.5 text-center text-xs font-bold normal-case leading-5 tracking-normal text-destructive-foreground">
+                              {total > 99 ? "99+" : total}
+                            </span>
+                          ) : null;
+                        })()
+                      : null}
                   </button>
                   {isOwner ? <TabMenu category={cat} /> : null}
                 </div>
