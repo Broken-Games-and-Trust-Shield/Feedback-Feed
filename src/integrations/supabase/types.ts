@@ -23,6 +23,7 @@ export type Database = {
           server_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -55,6 +56,7 @@ export type Database = {
           created_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           channel_id: string
           created_at?: string
@@ -81,6 +83,7 @@ export type Database = {
           last_read_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           channel_id: string
           last_read_at?: string
@@ -107,6 +110,7 @@ export type Database = {
           created_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           channel_id: string
           created_at?: string
@@ -133,6 +137,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           channel_id: string
           id?: string
@@ -167,6 +172,7 @@ export type Database = {
           server_id: string
           slowmode_seconds: number
         }
+        ComputedFields: never
         Insert: {
           allow_replies?: boolean
           allow_uploads?: boolean
@@ -221,6 +227,7 @@ export type Database = {
           resolved: boolean
           server_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -272,6 +279,7 @@ export type Database = {
           reply_to_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           attachment_name?: string | null
           attachment_size?: number | null
@@ -323,6 +331,7 @@ export type Database = {
           status: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -345,6 +354,7 @@ export type Database = {
           server_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string
           server_id: string
@@ -374,6 +384,7 @@ export type Database = {
           server_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           banned_by: string
           created_at?: string
@@ -409,6 +420,7 @@ export type Database = {
           server_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -443,6 +455,7 @@ export type Database = {
           server_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           joined_at?: string
@@ -476,6 +489,7 @@ export type Database = {
           owner_id: string
           rules_channel_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -522,7 +536,7 @@ export type Database = {
         }[]
       }
       unread_server_totals: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           server_id: string
           unread: number
