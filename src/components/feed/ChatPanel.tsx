@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -34,9 +35,12 @@ import {
   type ChannelCategory,
   type Message,
   type Profile,
+  type Member,
+  type MentionToken,
   splitMentions,
 } from "@/lib/data";
 import { checkMessageTone } from "@/lib/moderation.functions";
+import { canPostLinks, safeWebUrl, splitWebLinks } from "@/lib/links";
 import { firstUnreadMessageId } from "@/lib/unread";
 import { MAX_UPLOAD_BYTES, formatEta, uploadFile, type UploadProgress } from "@/lib/upload";
 
@@ -47,6 +51,8 @@ export function ChatPanel({
   canModerate,
   slowmodeExempt = false,
   memberIds = [],
+  members = [],
+  ownerId,
   isOperator = false,
   channels = [],
   categories = [],
@@ -65,8 +71,37 @@ export function ChatPanel({
   canModerate: boolean;
   slowmodeExempt?: boolean;
   memberIds?: string[];
+  members?: Member[];
+  ownerId?: string;
 }) {
   const qc = useQueryClient();
+  const [externalLink, setExternalLink] = useState<string | null>(null);
+  const [dontRemind, setDontRemind] = useState(false);
+  const linkPreference = useQuery({
+    queryKey: ["link-warning-preference", meId],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("link_warning_preferences").select("skip_warning").eq("user_id", meId).maybeSingle();
+      if (error) throw error;
+      return data?.skip_warning ?? false;
+    },
+  });
+  const saveLinkPreference = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.from("link_warning_preferences").upsert({ user_id: meId, skip_warning: true });
+      if (error) throw error;
+    },
+    onSuccess: () => qc.setQueryData(["link-warning-preference", meId], true),
+    onError: () => toast.error("Could not save your choice. Link warnings will stay on."),
+  });
+  function confirmExternalLink(href: string, event: React.MouseEvent<HTMLAnchorElement>) {
+    const safe = safeWebUrl(href);
+    if (!safe) { event.preventDefault(); return; }
+    if (!linkPreference.data) {
+      event.preventDefault();
+      setDontRemind(false);
+      setExternalLink(safe);
+    }
+  }
   const [text, setText] = useState("");
   const [reportTarget, setReportTarget] = useState<{
     id: string;
@@ -382,7 +417,8 @@ export function ChatPanel({
           return;
         }
       } catch {
-        // If the check is unavailable, don't block the message.
+        setWarning({ content: v, reason: "The safety check is unavailable. Your message and websites have not been checked." });
+        return;
       } finally {
         setChecking(false);
       }
@@ -499,6 +535,8 @@ export function ChatPanel({
                             channels={channels}
                             categories={categories}
                             onOpenChannel={onOpenChannel}
+                            linksAllowed={m.links_enabled === true && canPostLinks(m.user_id === ownerId, members.find(member => member.user_id === m.user_id))}
+                            onExternalLink={confirmExternalLink}
                           />
                         )}
                       </p>
@@ -705,6 +743,7 @@ export function ChatPanel({
               <Button
                 type="submit"
                 size="icon"
+                aria-label="Send message"
                 disabled={
                   checking || uploading || send.isPending || waiting || (!text.trim() && !file)
                 }
@@ -736,10 +775,10 @@ export function ChatPanel({
       <AlertDialog open={!!warning} onOpenChange={(v) => (v ? null : setWarning(null))}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>This might come across badly</AlertDialogTitle>
+            <AlertDialogTitle>Check before sending</AlertDialogTitle>
             <AlertDialogDescription>
               {warning?.reason || "Your message may be offensive or unkind."} You can go back and
-              change it, or send it as it is.
+              change it, or send it as it is. Website checks are basic warnings, not a guarantee of safety.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -752,6 +791,26 @@ export function ChatPanel({
             >
               Send anyway
             </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog open={externalLink !== null} onOpenChange={open => { if (!open) setExternalLink(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>You are leaving Feedback Feed for another website. Only proceed if you trust it. Never share your password with an unfamiliar website.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <p className="break-all rounded-md bg-muted p-3 text-sm">{externalLink}</p>
+          <label className="flex items-center gap-2 text-sm">
+            <Checkbox checked={dontRemind} onCheckedChange={checked => setDontRemind(checked === true)} /> Don't remind me again
+          </label>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => {
+              const safe = externalLink && safeWebUrl(externalLink);
+              if (safe) window.open(safe, "_blank", "noopener,noreferrer");
+              if (dontRemind) saveLinkPreference.mutate();
+            }}>Proceed</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -917,6 +976,8 @@ function MessageText({
   channels,
   categories,
   onOpenChannel,
+  linksAllowed,
+  onExternalLink,
 }: {
   content: string;
   byName: Record<string, Profile>;
@@ -924,16 +985,18 @@ function MessageText({
   channels: Channel[];
   categories: ChannelCategory[];
   onOpenChannel?: ((id: string) => void) | undefined;
+  linksAllowed: boolean;
+  onExternalLink: (href: string, event: React.MouseEvent<HTMLAnchorElement>) => void;
 }) {
-  const parts = splitMentions(
-    content,
-    Object.values(byName).map((p) => p.username),
-    channels.map((c) => c.name),
-  );
+  const parts = splitWebLinks(content).flatMap<string | MentionToken | { text: string; href: string }>(part => typeof part === "string" ? splitMentions(part,
+    Object.values(byName).map(p => p.username), channels.map(c => c.name)) : [part]);
   return (
     <>
       {parts.map((part, i) => {
         if (typeof part === "string") return <span key={i}>{part}</span>;
+        if ("href" in part) return linksAllowed ? (
+          <a key={i} href={part.href} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="text-primary underline underline-offset-2 break-all" onClick={event => onExternalLink(part.href, event)} onAuxClick={event => onExternalLink(part.href, event)}>{part.text}</a>
+        ) : <span key={i}>{part.text}</span>;
         if (part.kind === "everyone") {
           return <EveryoneCard key={i} members={members} />;
         }

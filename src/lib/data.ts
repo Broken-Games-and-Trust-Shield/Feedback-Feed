@@ -22,6 +22,7 @@ export type Member = {
   server_id: string;
   user_id: string;
   role: string;
+  can_post_links?: boolean | null;
   joined_at: string;
 };
 
@@ -58,6 +59,7 @@ export type Message = {
   attachment_name?: string | null;
   attachment_size?: number | null;
   reply_to_id?: string | null;
+  links_enabled?: boolean;
 };
 
 export { EVERYONE, mentionsUser, splitMentions, type MentionToken } from "./mentions";

@@ -216,6 +216,30 @@ export type Database = {
           },
         ]
       }
+      link_warning_preferences: {
+        Row: {
+          skip_warning: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          skip_warning?: boolean
+          user_id: string
+        }
+        Update: {
+          skip_warning?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "link_warning_preferences_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       member_reports: {
         Row: {
           created_at: string
@@ -276,6 +300,7 @@ export type Database = {
           created_at: string
           id: string
           is_removed: boolean
+          links_enabled: boolean
           reply_to_id: string | null
           user_id: string
         }
@@ -290,6 +315,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_removed?: boolean
+          links_enabled?: boolean
           reply_to_id?: string | null
           user_id: string
         }
@@ -303,6 +329,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_removed?: boolean
+          links_enabled?: boolean
           reply_to_id?: string | null
           user_id?: string
         }
@@ -449,6 +476,7 @@ export type Database = {
       }
       server_members: {
         Row: {
+          can_post_links: boolean | null
           id: string
           joined_at: string
           role: string
@@ -457,6 +485,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          can_post_links?: boolean | null
           id?: string
           joined_at?: string
           role?: string
@@ -464,6 +493,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          can_post_links?: boolean | null
           id?: string
           joined_at?: string
           role?: string

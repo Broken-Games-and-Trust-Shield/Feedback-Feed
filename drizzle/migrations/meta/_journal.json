@@ -22,6 +22,20 @@
       "when": 1793761801091,
       "tag": "0002_raise_attachment_limit_1gb",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797603404027,
+      "tag": "0003_chat_link_permissions_and_invite_profile_privacy",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797603734424,
+      "tag": "0004_optimize_link_warning_preferences",
+      "breakpoints": true
     }
   ]
 }

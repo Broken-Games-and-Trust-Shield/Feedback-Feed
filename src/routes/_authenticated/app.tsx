@@ -648,6 +648,8 @@ function AppPage() {
               canModerate={isAdmin}
               slowmodeExempt={isOwner || (isAdmin && bypassIds.includes(meId))}
               memberIds={members.map((m) => m.user_id)}
+              members={members}
+              ownerId={server!.owner_id}
               isOperator={isOwner}
               channels={channels}
               categories={categories}

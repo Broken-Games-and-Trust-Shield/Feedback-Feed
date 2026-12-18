@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Ban, Crown, Flag, MoreVertical, ShieldMinus, ShieldPlus, UserMinus } from "lucide-react";
+import { Ban, Crown, Flag, Link2, MoreVertical, ShieldMinus, ShieldPlus, UserMinus } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -21,6 +21,7 @@ import { ProfileCard } from "./ProfileCard";
 import { StatusDot } from "./StatusDot";
 import { ReportDialog } from "./ReportDialog";
 import { fetchProfiles, type Member, type Profile, type Server } from "@/lib/data";
+import { canPostLinks } from "@/lib/links";
 
 type Ban = { id: string; server_id: string; user_id: string; reason: string | null };
 
@@ -103,6 +104,16 @@ export function MembersPanel({
     onError: () => toast.error("Could not remove that member."),
   });
 
+  const setLinks = useMutation({
+    mutationFn: async ({ userId, allowed }: { userId: string; allowed: boolean }) => {
+      const { error } = await supabase.from("server_members").update({ can_post_links: allowed })
+        .eq("server_id", server.id).eq("user_id", userId).select("id").single();
+      if (error) throw error;
+    },
+    onSuccess: () => { refresh(); toast.success("Link permission updated"); },
+    onError: () => toast.error("Could not change link permission."),
+  });
+
   const ban = useMutation({
     mutationFn: async (userId: string) => {
       const { error } = await supabase
@@ -181,6 +192,11 @@ export function MembersPanel({
                         </button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
+                        {isOwner ? (
+                          <DropdownMenuItem disabled={setLinks.isPending} onClick={() => setLinks.mutate({ userId: m.user_id, allowed: !canPostLinks(false, m) })}>
+                            <Link2 className="mr-2 h-4 w-4" /> {canPostLinks(false, m) ? "Remove clickable links" : "Allow clickable links"}
+                          </DropdownMenuItem>
+                        ) : null}
                         {isOwner ? (
                           m.role === "admin" ? (
                             <DropdownMenuItem
