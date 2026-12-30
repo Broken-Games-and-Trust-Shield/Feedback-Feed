@@ -14,10 +14,6 @@ export const checkMessageTone = createServerFn({ method: "POST" })
     if (addressWarning) return { flagged: true, reason: addressWarning };
     const addresses = websiteCheckAddresses(data.content);
     try {
-      if (data.content === "Safety parser check: server-side fake null.") {
-        const parsed = parseModerationResponse(JSON.stringify({ flagged: false, reason: null, website_assessment: "clear" }));
-        return { flagged: parsed.flagged, reason: parsed.reason };
-      }
       const { streamChatCompletion } = await import("@lovable.dev/ai-gateway");
       const stream = await streamChatCompletion({
         model: "google/gemini-3.1-flash-lite",

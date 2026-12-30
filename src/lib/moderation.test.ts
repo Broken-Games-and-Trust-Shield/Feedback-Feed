@@ -36,4 +36,16 @@ describe("moderation response parsing", () => {
   it("rejects a response without a valid verdict", () => {
     expect(() => parseModerationResponse(JSON.stringify({ reason: null }))).toThrow();
   });
+
+  it("keeps a literal none reason as text", () => {
+    expect(parseModerationResponse(JSON.stringify({ ...clearResponse, reason: "none" })).reason).toBe("none");
+  });
+
+  it("rejects invalid JSON instead of clearing the message", () => {
+    expect(() => parseModerationResponse("not JSON")).toThrow();
+  });
+
+  it("rejects an entirely null reply without a verdict", () => {
+    expect(() => parseModerationResponse("null")).toThrow();
+  });
 });
