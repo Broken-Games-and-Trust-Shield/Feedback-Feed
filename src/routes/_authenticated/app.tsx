@@ -1317,11 +1317,13 @@ function ChannelSettings({
   );
 }
 
-function InviteDialog({ serverId, inviteCode }: { serverId: string; inviteCode: string }) {
+function InviteDialog({ serverId, inviteCode }: { serverId: string; inviteCode: string | null }) {
   const [open, setOpen] = useState(false);
   const [username, setUsername] = useState("");
   const link =
-    typeof window !== "undefined" ? `${window.location.origin}/invite/${inviteCode}` : "";
+    inviteCode && typeof window !== "undefined"
+      ? `${window.location.origin}/invite/${inviteCode}`
+      : "";
 
   const invite = useMutation({
     mutationFn: async () => {
@@ -1364,6 +1366,7 @@ function InviteDialog({ serverId, inviteCode }: { serverId: string; inviteCode: 
             <Input readOnly value={link} />
             <Button
               variant="secondary"
+              disabled={!link}
               onClick={() => {
                 navigator.clipboard.writeText(link);
                 toast.success("Link copied");
@@ -1402,14 +1405,14 @@ function PendingInvites({ meId, onJoined }: { meId: string; onJoined: () => void
     queryFn: async () => {
       const { data, error } = await supabase
         .from("server_invites")
-        .select("id, server_id, status, servers(name, invite_code)")
+        .select("id, server_id, status, servers(name)")
         .eq("invitee_id", meId)
         .eq("status", "pending");
       if (error) throw error;
       return (data ?? []) as {
         id: string;
         server_id: string;
-        servers: { name: string; invite_code: string } | null;
+        servers: { name: string } | null;
       }[];
     },
     enabled: !!meId,
@@ -1418,16 +1421,14 @@ function PendingInvites({ meId, onJoined }: { meId: string; onJoined: () => void
 
   const respond = useMutation({
     mutationFn: async ({ id, accept }: { id: string; accept: boolean }) => {
-      const inv = invites.find((i) => i.id === id);
-      if (accept && inv?.servers?.invite_code) {
-        const { error } = await supabase.rpc("join_server_by_code", {
-          _code: inv.servers.invite_code,
-        });
+      if (accept) {
+        const { error } = await supabase.rpc("accept_server_invite", { _invite_id: id });
         if (error) throw error;
+        return;
       }
       const { error } = await supabase
         .from("server_invites")
-        .update({ status: accept ? "accepted" : "declined" })
+        .update({ status: "declined" })
         .eq("id", id);
       if (error) throw error;
     },

@@ -12,7 +12,7 @@ export type Server = {
   id: string;
   name: string;
   owner_id: string;
-  invite_code: string;
+  invite_code: string | null;
   created_at: string;
   rules_channel_id?: string | null;
 };
@@ -93,11 +93,25 @@ export async function fetchMyServers(userId: string) {
   if (ids.length === 0) return [] as Server[];
   const { data: servers, error: e2 } = await supabase
     .from("servers")
-    .select("*")
+    .select("id, name, owner_id, created_at, rules_channel_id")
     .in("id", ids)
     .order("created_at");
   if (e2) throw e2;
-  return (servers ?? []) as Server[];
+  const rows = (servers ?? []) as Omit<Server, "invite_code">[];
+  const ownedIds = rows.filter((s) => s.owner_id === userId).map((s) => s.id);
+  const inviteCodes: Record<string, string> = {};
+  if (ownedIds.length > 0) {
+    const { data: codes, error: e3 } = await supabase
+      .from("server_invite_codes")
+      .select("server_id, invite_code")
+      .in("server_id", ownedIds);
+    if (e3) throw e3;
+    for (const row of codes ?? []) inviteCodes[row.server_id] = row.invite_code;
+  }
+  return rows.map((server) => ({
+    ...server,
+    invite_code: inviteCodes[server.id] ?? null,
+  }));
 }
 
 export async function fetchChannels(serverId: string) {

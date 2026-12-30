@@ -438,6 +438,33 @@ export type Database = {
           },
         ]
       }
+      server_invite_codes: {
+        Row: {
+          created_at: string
+          invite_code: string
+          server_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          invite_code?: string
+          server_id: string
+        }
+        Update: {
+          created_at?: string
+          invite_code?: string
+          server_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "server_invite_codes_server_id_fkey"
+            columns: ["server_id"]
+            isOneToOne: true
+            referencedRelation: "servers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       server_invites: {
         Row: {
           created_at: string
@@ -551,6 +578,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_server_invite: { Args: { _invite_id: string }; Returns: string }
       create_server: { Args: { _name: string }; Returns: string }
       join_server_by_code: { Args: { _code: string }; Returns: string }
       scrub_user_messages: {

@@ -36,6 +36,13 @@
       "when": 1797603734424,
       "tag": "0004_optimize_link_warning_preferences",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798660940520,
+      "tag": "0005_lock_invites_attachments_and_timestamps",
+      "breakpoints": true
     }
   ]
 }
